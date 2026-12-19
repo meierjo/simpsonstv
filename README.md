@@ -22,6 +22,9 @@ The original repository is retained locally as the Git remote named `upstream`.
 - The volume control is an analog potentiometer.
 - Episodes are H.264 MP4 files, 480 pixels high, played by OMXPlayer.
 
+For the GPIO 19 audio filter, component values, and whistle troubleshooting,
+see [PWM audio wiring](docs/PWM_AUDIO.md).
+
 ## Local media
 
 Episodes are deliberately excluded from Git. `videos/link_to_vids` may point to

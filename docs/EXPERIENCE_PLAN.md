@@ -30,7 +30,7 @@ period commercials, tiny broadcast graphics, and a safe way to shut down.
 - Raspberry Pi Zero and Waveshare 2.8-inch 640x480 display
 - GPIO 26 latching front power switch
 - GPIO 18 display backlight control
-- GPIO 19 PWM audio output
+- GPIO 19 PWM audio output with a [low-pass filter](PWM_AUDIO.md) at the amplifier input
 - Analog volume potentiometer and mono speaker
 - Original Python scripts using OMXPlayer
 - 225 encoded episodes from seasons 1-10; S05E10 is being restored, bringing
