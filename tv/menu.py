@@ -99,10 +99,10 @@ class OmxChannelMenu:
 
     def show_current_page(self, active_channel_id, page):
         """Start the visible page before spending a decoder on its neighbor."""
-        self._current_page = page
         current = self._start_asset(
             self.menu_filename(active_channel_id, page), layer=10
         )
+        self._current_page = page
         self._buffered_pages = {page: current}
         self.process = current
         self._next_layer = 9
@@ -116,11 +116,19 @@ class OmxChannelMenu:
         existing = self._buffered_pages.get(other_page)
         if existing is not None and existing.poll() is None:
             return
-        other = self._start_asset(
-            self.menu_filename(active_channel_id, other_page), layer=9
-        )
+        if existing is not None:
+            self._processes.remove(existing)
+            del self._buffered_pages[other_page]
+        try:
+            other = self._start_asset(
+                self.menu_filename(active_channel_id, other_page), layer=self._next_layer
+            )
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            # A spare decoder is optional. Keep the visible page usable.
+            print("Menu preload failed for page %d: %s" % (other_page + 1, error), flush=True)
+            return
         self._buffered_pages[other_page] = other
-        self._next_layer = 8
+        self._next_layer -= 1
 
     def discard_preloaded_pages(self):
         """Keep the visible page but release hidden menu decoders."""
@@ -137,25 +145,25 @@ class OmxChannelMenu:
         if self._current_page == page:
             return
         target = self._buffered_pages.get(page)
-        if target is None or target.poll() is not None:
-            self.show(active_channel_id, page=page)
-            self._current_page = page
-            return
-
-        previous_page = self._current_page
-        previous = self._buffered_pages.pop(previous_page, None)
-        self._close_process(previous)
-        if previous in self._processes:
+        status = target.poll() if target is not None else "missing"
+        if status is None:
+            previous = self._buffered_pages.pop(self._current_page)
+            self._close_process(previous)
             self._processes.remove(previous)
+            self.process = None
+            # The preload can exit while the old player shuts down.
+            status = target.poll()
+        if status is not None:
+            print("Menu preload unavailable for page %d (status %s), opening in foreground"
+                  % (page + 1, status), flush=True)
+            self.close()
+            # Use a single decoder for the rest of this menu session.
+            self.show_current_page(active_channel_id, page)
+            return
 
         self._current_page = page
         self.process = target
-        replacement = self._start_asset(
-            self.menu_filename(active_channel_id, previous_page),
-            layer=self._next_layer,
-        )
-        self._next_layer -= 1
-        self._buffered_pages[previous_page] = replacement
+        self.preload_neighbor(active_channel_id)
 
     def show_asset(self, filename):
         self.process = self._start_asset(filename, layer=self._next_layer)

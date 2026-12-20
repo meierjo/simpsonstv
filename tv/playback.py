@@ -73,7 +73,7 @@ class OmxPlayerBackend:
                     raise
                 paused = True
                 paused_at = time.monotonic()
-                print("Playback paused for touch menu", flush=True)
+                print("Playback paused for touch menu monotonic=%.3f" % paused_at, flush=True)
             elif paused and not wants_pause:
                 try:
                     self._set_layer(0)

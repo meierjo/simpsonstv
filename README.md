@@ -132,6 +132,37 @@ second UI framework. Install `python3-evdev`, then install and enable
 to the `input` and `video` groups. If the menu cannot initialize, the gesture
 safely falls back to the original direct channel toggle.
 
+### Prototype tuner timing
+
+Run `sudo journalctl -u tvtouch -u tvplayer -f` while testing. The player logs
+when it finishes pausing and hiding the episode. Compare that monotonic time
+with the tuner's pause request. First launch measures time to start the menu
+process. Input ready measures when the touch loop can accept another swipe.
+Neither measures when the screen first lights up.
+
+The listener waits 400 ms after requesting a pause and 600 ms after launching
+the first page before starting the second decoder. If a preload fails, the
+next swipe closes the visible page and opens the destination alone. If that
+fails too, the episode resumes.
+
+On the prototype, first check both swipe directions with the defaults during
+Springfield, Futurama and Disenchantment. For a temporary trial, run the
+listener in the foreground as the normal Pi user with access to input and
+video devices. Change one delay at a time. This example shortens the preload
+wait. Press Ctrl+C to restore the service.
+
+```bash
+cd ~/simpsonstv && (
+  sudo systemctl stop tvtouch || exit 1
+  trap 'sudo systemctl start tvtouch' EXIT
+  TV_MENU_PRELOAD_MS=450 python3 -B touch_control.py
+)
+```
+
+To test first-page latency separately, substitute `TV_MENU_PAUSE_MS=300` for
+`TV_MENU_PRELOAD_MS=450`. Check for flicker, audio overlap, failed preloads
+and dropped swipes. Keep the defaults if playback is unstable.
+
 ### Springfield Cable artwork
 
 A yellow border and red ON AIR badge identify the current station. The other

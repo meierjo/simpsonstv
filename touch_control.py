@@ -2,9 +2,11 @@
 """Open and control the hidden touchscreen channel menu."""
 
 import json
+import os
 from pathlib import Path
 import select
 import signal
+import subprocess
 import sys
 import time
 
@@ -34,6 +36,18 @@ REPOSITORY_ROOT = Path(__file__).resolve().parent
 TOUCH_NAME = "Goodix Capacitive TouchScreen"
 MENU_TIMEOUT_SECONDS = 10.0
 OVERLAY_WARMUP_SECONDS = 2.0
+
+
+def menu_delay(name, default_ms):
+    """Allow shorter prototype trials without editing the installed defaults."""
+    try:
+        value = int(os.environ.get(name, default_ms))
+        if 0 <= value <= default_ms:
+            return value / 1000.0
+    except ValueError:
+        pass
+    print("Invalid %s, using %d ms" % (name, default_ms), flush=True)
+    return default_ms / 1000.0
 
 
 def load_touch_config():
@@ -106,6 +120,8 @@ def run():
     device = find_touch_device(evdev)
     mapper = build_mapper(device, ecodes)
     touch_config = load_touch_config()
+    pause_delay = menu_delay("TV_MENU_PAUSE_MS", 400)
+    preload_delay = menu_delay("TV_MENU_PRELOAD_MS", 600)
     state_store = StateStore(REPOSITORY_ROOT / "runtime" / "state.json")
     now_playing_store = NowPlayingStore(
         REPOSITORY_ROOT / "runtime" / "now_playing.json"
@@ -167,9 +183,11 @@ def run():
         nonlocal shutdown_confirmation, shutdown_confirmation_open
         nonlocal shutdown_hold_active
         try:
+            started = time.monotonic()
             info_overlay.close()
             state_store.set_menu_open(True)
-            time.sleep(0.4)
+            requested = time.monotonic()
+            time.sleep(pause_delay)
             menu = OmxChannelMenu(REPOSITORY_ROOT / "assets")
             active_channel = tuned_channel()
             # Playback always enters on the main tuner page. A second
@@ -177,7 +195,8 @@ def run():
             menu_page = 0
             future.unlock.reset()
             menu.show_current_page(active_channel, page=menu_page)
-            time.sleep(0.6)
+            launched = time.monotonic()
+            time.sleep(preload_delay)
             menu.preload_neighbor(active_channel)
             menu_open = True
             # The opening swipe has already been released, so the very next
@@ -189,7 +208,13 @@ def run():
             shutdown_hold_active = False
             gesture_detector.reset()
             menu_deadline = time.monotonic() + MENU_TIMEOUT_SECONDS
-            print("Channel menu opened", flush=True)
+            print(
+                "Channel menu opened %s: pause request monotonic=%.3f, "
+                "first launch=%.3fs, input ready=%.3fs, delays=%.3f/%.3fs"
+                % (active_channel, requested, launched - started,
+                   time.monotonic() - started, pause_delay, preload_delay),
+                flush=True,
+            )
         except Exception as error:
             gesture_detector.reset()
             if menu is not None:
@@ -259,6 +284,14 @@ def run():
     try:
         while True:
             readable, _, _ = select.select([device.fd], [], [], 0.1)
+            if menu_open and not shutdown_confirmation_open and menu.process.poll() is not None:
+                # Never leave invisible channel or shutdown targets active.
+                print("Menu page %d exited (status %s), resuming playback"
+                      % (menu_page + 1, menu.process.returncode), flush=True)
+                menu_open = _close_menu(menu, state_store)
+                menu = None
+                gesture_detector.reset()
+                future.unlock.reset()
             if readable:
                 for event in device.read():
                     released_position = _track_event(tracker, event, ecodes)
@@ -380,10 +413,16 @@ def run():
                                     next_page = page_after_swipe(menu_page, gesture.kind)
                                     if next_page != menu_page:
                                         swipe_started = time.monotonic()
+                                        try:
+                                            menu.switch_buffered_page(tuned_channel(), next_page)
+                                        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                                            print("Menu switch failed, resuming playback: %s" % error,
+                                                  flush=True)
+                                            menu_open = _close_menu(menu, state_store)
+                                            menu = None
+                                            future.unlock.reset()
+                                            continue
                                         menu_page = next_page
-                                        menu.switch_buffered_page(
-                                            tuned_channel(), page=menu_page
-                                        )
                                         print(
                                             "Channel menu page: %d; swipe handoff %.3fs"
                                             % (

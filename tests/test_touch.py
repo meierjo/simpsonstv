@@ -1,9 +1,11 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
-from touch_control import build_mapper, get_abs_info
+from touch_control import build_mapper, get_abs_info, menu_delay
 from tv.state import StateStore
 from tv.touch import (
     HoldDetector,
@@ -25,6 +27,16 @@ from tv.menu import (
 
 
 class TouchTests(unittest.TestCase):
+    def test_prototype_delay_overrides_are_optional_and_bounded(self):
+        with patch.dict(os.environ, {}, clear=True):
+            for name, default in (("TV_MENU_PAUSE_MS", 400), ("TV_MENU_PRELOAD_MS", 600)):
+                self.assertEqual(menu_delay(name, default), default / 1000.0)
+                os.environ[name] = "300"
+                self.assertEqual(menu_delay(name, default), 0.3)
+                for invalid in ("-1", "invalid", str(default + 1)):
+                    os.environ[name] = invalid
+                    self.assertEqual(menu_delay(name, default), default / 1000.0)
+
     def test_release_gesture_classifies_small_motion_as_tap(self):
         detector = ReleaseGestureDetector(tap_slop=24, swipe_distance=80)
         detector.update((100, 100), 1.0)

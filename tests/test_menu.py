@@ -145,6 +145,55 @@ class MenuTests(unittest.TestCase):
             self.assertIs(menu.process, processes[1])
             killpg.assert_called_once_with(100, signal.SIGTERM)
 
+    @mock.patch("tv.menu.os.killpg")
+    @mock.patch("tv.menu.subprocess.Popen")
+    def test_failed_preload_reopens_in_foreground_and_swipes_back(self, popen, killpg):
+        for station in ("springfield-tv", "channel-3000", "channel-0001"):
+            for failure in ("launch", "exited", "during-switch"):
+                with self.subTest(station=station, failure=failure):
+                    popen.reset_mock()
+                    killpg.reset_mock()
+                    menu = OmxChannelMenu(Path(__file__).resolve().parents[1] / "assets")
+                    first, spare, second, back = [mock.Mock(pid=i) for i in range(101, 105)]
+                    for process in (first, second, back):
+                        process.poll.return_value = None
+                    spare.poll.return_value = 1
+                    if failure == "during-switch":
+                        spare.poll.side_effect = [None, 1, 1]
+                    preload = OSError("busy") if failure == "launch" else spare
+                    popen.side_effect = [first, preload, second, back]
+
+                    menu.show_buffered(station, 0)
+                    self.assertIs(menu.process, first)
+                    menu.switch_buffered_page(station, 1)
+                    self.assertIs(menu.process, second)
+                    killpg.assert_called_once_with(first.pid, signal.SIGTERM)
+                    menu.switch_buffered_page(station, 0)
+                    self.assertIs(menu.process, back)
+                    killpg.assert_called_with(second.pid, signal.SIGTERM)
+                    for page, call in zip((1, 0), popen.call_args_list[2:]):
+                        command = call[0][0]
+                        self.assertEqual(command[command.index("--layer") + 1], "10")
+                        self.assertEqual(Path(command[-1]).name, menu.menu_filename(station, page))
+                    menu.close()
+                    self.assertEqual(killpg.call_count, 3)
+
+    @mock.patch("tv.menu.os.killpg")
+    @mock.patch("tv.menu.subprocess.Popen")
+    def test_failed_foreground_launch_leaves_no_stale_menu(self, popen, killpg):
+        menu = OmxChannelMenu(Path(__file__).resolve().parents[1] / "assets")
+        first = mock.Mock(pid=100)
+        first.poll.return_value = None
+        popen.side_effect = [first, OSError("busy"), OSError("busy")]
+        menu.show_buffered("channel-0001", 0)
+        with self.assertRaises(OSError):
+            menu.switch_buffered_page("channel-0001", 1)
+        self.assertIsNone(menu.process)
+        self.assertIsNone(menu._current_page)
+        self.assertFalse(menu._buffered_pages)
+        menu.close()
+        killpg.assert_called_once_with(100, signal.SIGTERM)
+
     @mock.patch("tv.menu.subprocess.Popen")
     def test_info_overlay_uses_higher_layer_and_dynamic_subtitles(self, popen):
         with tempfile.TemporaryDirectory() as temporary_directory:
