@@ -158,6 +158,10 @@ def run():
         flush=True,
     )
 
+    def tuned_channel():
+        state = state_store.load()
+        return "channel-3000" if state.future_mode else state.channel_id
+
     def open_channel_menu():
         nonlocal menu, menu_open, menu_armed, menu_page, menu_deadline
         nonlocal shutdown_confirmation, shutdown_confirmation_open
@@ -167,7 +171,7 @@ def run():
             state_store.set_menu_open(True)
             time.sleep(0.4)
             menu = OmxChannelMenu(REPOSITORY_ROOT / "assets")
-            active_channel = state_store.load().channel_id
+            active_channel = tuned_channel()
             # Playback always enters on the main tuner page. A second
             # left-swipe advances to the special-channel page.
             menu_page = 0
@@ -235,7 +239,7 @@ def run():
         shutdown_detector.update(0, time.time())
         try:
             menu = OmxChannelMenu(REPOSITORY_ROOT / "assets")
-            active_channel = state_store.load().channel_id
+            active_channel = tuned_channel()
             menu.show_current_page(active_channel, page=menu_page)
             time.sleep(OVERLAY_WARMUP_SECONDS)
             if outgoing_confirmation is not None:
@@ -379,7 +383,7 @@ def run():
                                         swipe_started = time.monotonic()
                                         menu_page = next_page
                                         menu.switch_buffered_page(
-                                            state_store.load().channel_id, page=menu_page
+                                            tuned_channel(), page=menu_page
                                         )
                                         print(
                                             "Channel menu page: %d; swipe handoff %.3fs"

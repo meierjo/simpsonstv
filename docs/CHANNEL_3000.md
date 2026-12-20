@@ -21,7 +21,8 @@ with `sudo systemctl restart tvplayer tvtouch`. For logs use
 3. Watch the ship ident and two programs. There should be no ads or second
    ident. Tap to check the episode title and Channel 3000 label.
 4. Open the tuner and swipe right to resume. To leave, select any channel,
-   including the highlighted return channel. The restore clip plays once.
+   including the previous channel. Both pages stay neutral while hidden
+   programming is on air. The restore clip plays once.
    Restarting the player also clears the hidden mode.
 
 ## Random reception

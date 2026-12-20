@@ -6,36 +6,35 @@ import signal
 import subprocess
 
 
-LEFT_CARD = (28, 112, 278, 223)
-RIGHT_CARD = (334, 112, 278, 223)
-SPECIAL_LEFT_CARD = (18, 112, 190, 223)
-SPECIAL_CENTER_CARD = (225, 112, 190, 223)
-SPECIAL_RIGHT_CARD = (432, 112, 190, 223)
-SHUTDOWN_CARD = (70, 345, 500, 100)
-SHUTDOWN_CONFIRM_CARD = (70, 155, 500, 220)
-MENU_PAGE_COUNT = 2
+# (left, top, width, height) at 640 x 480. The builder shares these
+# rectangles with the Goodix hit tests so the on-air border follows the art.
+PAGE_CARDS = (
+    {
+        "springfield-tv": (3, 116, 316, 229),
+        "treehouse-after-dark": (321, 116, 316, 229),
+    },
+    {
+        "holiday-special": (2, 116, 214, 236),
+        "sideshow-bob": (218, 116, 204, 236),
+        "krusty-classics": (424, 116, 213, 236),
+    },
+)
+SHUTDOWN_CARD = (10, 354, 620, 99)
+SHUTDOWN_CONFIRM_CARD = (36, 221, 566, 159)
+MENU_PAGE_COUNT = len(PAGE_CARDS)
 
 
 def channel_at(position, page=0):
-    """Return the channel ID at a display coordinate, or ``None``."""
-    x, y = position
-    if page == 0:
-        if _contains(LEFT_CARD, x, y):
-            return "springfield-tv"
-        if _contains(RIGHT_CARD, x, y):
-            return "treehouse-after-dark"
-    elif page == 1:
-        if _contains(SPECIAL_LEFT_CARD, x, y):
-            return "holiday-special"
-        if _contains(SPECIAL_CENTER_CARD, x, y):
-            return "sideshow-bob"
-        if _contains(SPECIAL_RIGHT_CARD, x, y):
-            return "krusty-classics"
+    """Return the channel ID at a display coordinate, or None."""
+    if 0 <= page < MENU_PAGE_COUNT:
+        for channel, rect in PAGE_CARDS[page].items():
+            if _contains(rect, *position):
+                return channel
     return None
 
 
 def page_for_channel(channel_id):
-    if channel_id in ("holiday-special", "sideshow-bob", "krusty-classics"):
+    if channel_id in PAGE_CARDS[1]:
         return 1
     return 0
 
@@ -82,10 +81,12 @@ class OmxChannelMenu:
     def show(self, active_channel_id, page=None):
         if page is None:
             page = page_for_channel(active_channel_id)
-        self.show_asset(self._menu_filename(active_channel_id, page))
+        self.show_asset(self.menu_filename(active_channel_id, page))
 
     @staticmethod
-    def _menu_filename(active_channel_id, page):
+    def menu_filename(active_channel_id, page):
+        if active_channel_id not in PAGE_CARDS[page]:
+            active_channel_id = "neutral"
         return "channel_menu_page%d_%s.mp4" % (
             page,
             active_channel_id.replace("-", "_"),
@@ -100,7 +101,7 @@ class OmxChannelMenu:
         """Start the visible page before spending a decoder on its neighbor."""
         self._current_page = page
         current = self._start_asset(
-            self._menu_filename(active_channel_id, page), layer=10
+            self.menu_filename(active_channel_id, page), layer=10
         )
         self._buffered_pages = {page: current}
         self.process = current
@@ -116,7 +117,7 @@ class OmxChannelMenu:
         if existing is not None and existing.poll() is None:
             return
         other = self._start_asset(
-            self._menu_filename(active_channel_id, other_page), layer=9
+            self.menu_filename(active_channel_id, other_page), layer=9
         )
         self._buffered_pages[other_page] = other
         self._next_layer = 8
@@ -150,7 +151,7 @@ class OmxChannelMenu:
         self._current_page = page
         self.process = target
         replacement = self._start_asset(
-            self._menu_filename(active_channel_id, previous_page),
+            self.menu_filename(active_channel_id, previous_page),
             layer=self._next_layer,
         )
         self._next_layer -= 1
@@ -216,7 +217,9 @@ class OmxInfoOverlay(OmxChannelMenu):
         self.runtime_directory = Path(runtime_directory)
 
     def show_details(self, details):
-        asset = self.asset_directory / "now_playing_background.mp4"
+        name = ("now_playing_springfield.mp4" if details.get("channel_id") == "springfield-tv"
+                else "now_playing_background.mp4")
+        asset = self.asset_directory / name
         if not asset.is_file():
             raise RuntimeError("Now-playing background is missing: %s" % asset)
         if self.process is not None and self.process.poll() is None:
@@ -232,7 +235,7 @@ class OmxInfoOverlay(OmxChannelMenu):
                 "--layer",
                 "10",
                 "--win",
-                "0,300,640,480",
+                "0,320,640,480",
                 "--aspect-mode",
                 "stretch",
                 "--vol",
@@ -258,11 +261,11 @@ class OmxInfoOverlay(OmxChannelMenu):
         title = title.replace("\r", " ").replace("\n", " ")
         season = details.get("season", "?")
         episode = details.get("episode", "?")
-        year = details.get("air_year") or "YEAR UNKNOWN"
+        year = details.get("air_year")
         channel = str(details.get("channel_name") or "SPRINGFIELD TV")
         return (
             "1\n00:00:00,100 --> 00:00:03,900\n"
-            "%s\nSEASON %s  |  EPISODE %s  |  %s\n%s\n\n"
-            % (title, season, episode, year, channel)
+            "%s\nSEASON %s  |  EPISODE %s%s\n%s\n\n"
+            % (title, season, episode, "  |  %s" % year if year else "", channel)
         )
 

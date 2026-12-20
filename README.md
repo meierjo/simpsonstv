@@ -125,9 +125,22 @@ second UI framework. Install `python3-evdev`, then install and enable
 to the `input` and `video` groups. If the menu cannot initialize, the gesture
 safely falls back to the original direct channel toggle.
 
+### Springfield Cable artwork
+
+A yellow border and red ON AIR badge identify the current station. The other
+page stays neutral. Both pages stay neutral on Channel 3000. The four-second
+Now Playing banner uses the bottom 160 pixels and live OMXPlayer subtitles.
+The sample skyline and episode title in the design file never cover the show.
+
+The Pi uses the committed clips directly. To rebuild them on a workstation,
+install FFmpeg with libx264 and Pillow 10.1 or newer, then run
+`python3 tools/build_menu_assets.py`. The five source designs live in
+`assets/artwork/`. Keep their original 1448 × 1086 layout. The builder uses
+their badge positions and shares display coordinates with `tv/menu.py`.
+
 ### Safe shutdown
 
-Tap the third Touch Tuner card to open a separate confirmation screen, then
+Tap **Good Night, Springfield** on either tuner page to open a separate confirmation screen, then
 hold its large confirmation target for one second. This two-step gesture plays
 a readable farewell and creates a local shutdown request. Swipe right or tap
 outside the confirmation target to cancel. A root-owned systemd path unit
