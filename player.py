@@ -7,6 +7,7 @@ import sys
 import time
 
 from tv.catalog import scan_library
+from tv.channel_3000 import Channel3000
 from tv.breaks import load_break_cues
 from tv.channels import load_channels, load_episode_metadata
 from tv.commercials import CommercialScheduler, load_approved_clips, load_broadcast_years
@@ -71,6 +72,8 @@ def main():
         break_cues = {}
     state_store = StateStore(REPOSITORY_ROOT / "runtime" / "state.json")
     initial_state = state_store.load()
+    if initial_state.future_mode:
+        initial_state = state_store.finish_future(initial_state.future_mode)
     if initial_state.channel_id not in channels:
         initial_state = state_store.set_channel("springfield-tv")
     scheduler = EpisodeScheduler(
@@ -81,6 +84,7 @@ def main():
     commercial_scheduler, commercial_config = load_commercial_settings()
     controller = PlaybackController(
         channels=channels,
+        future=Channel3000(REPOSITORY_ROOT),
         scheduler=scheduler,
         state_store=state_store,
         backend=OmxPlayerBackend(),

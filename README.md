@@ -153,6 +153,9 @@ boot-time importer keeps a recovery backup, stores only a derived WPA PSK, and
 removes the plaintext request after success. Installation, recovery, and
 security details are in [`docs/GIFT_AND_SECURITY.md`](docs/GIFT_AND_SECURITY.md).
 
+See [Channel 3000](docs/CHANNEL_3000.md) for the hidden tuner sequence,
+random broadcasts, display orientation and Pi test steps.
+
 ## Curated channels
 
 In addition to Springfield TV and Treehouse After Dark, the second touchscreen

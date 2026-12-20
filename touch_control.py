@@ -8,6 +8,7 @@ import signal
 import sys
 import time
 
+from tv.channel_3000 import Channel3000
 from tv.menu import (
     OmxChannelMenu,
     OmxInfoOverlay,
@@ -128,6 +129,7 @@ def run():
     menu_open = False
     menu_armed = False
     menu_page = 0
+    future = Channel3000(REPOSITORY_ROOT)
     menu_deadline = None
     pending_released_position = None
     shutdown_hold_active = False
@@ -169,6 +171,7 @@ def run():
             # Playback always enters on the main tuner page. A second
             # left-swipe advances to the special-channel page.
             menu_page = 0
+            future.unlock.reset()
             menu.show_current_page(active_channel, page=menu_page)
             time.sleep(0.6)
             menu.preload_neighbor(active_channel)
@@ -339,7 +342,11 @@ def run():
                                 % (released_position, mapped_released_position),
                                 flush=True,
                             )
+                            unlocked = future.unlock.release(
+                                menu_page, gesture.kind if gesture else None, time.monotonic()
+                            )
                             if shutdown_confirmation_open:
+                                future.unlock.reset()
                                 cancel_confirmation = (
                                     gesture is not None
                                     and gesture.kind == "swipe-right"
@@ -355,6 +362,11 @@ def run():
                                     menu_deadline = (
                                         time.monotonic() + MENU_TIMEOUT_SECONDS
                                     )
+                            elif unlocked and future.episodes:
+                                state_store.start_manual()
+                                menu_open = _close_menu(menu, state_store)
+                                menu = None
+                                print("Channel 3000 unlocked", flush=True)
                             elif gesture is not None and gesture.kind.startswith("swipe-"):
                                 if swipe_returns_to_playback(menu_page, gesture.kind):
                                     print("Channel menu returned to playback", flush=True)

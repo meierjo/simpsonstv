@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from touch_control import get_abs_info
+from touch_control import build_mapper, get_abs_info
 from tv.state import StateStore
 from tv.touch import (
     HoldDetector,
@@ -113,6 +113,22 @@ class TouchTests(unittest.TestCase):
 
             self.assertEqual(first, "treehouse-after-dark")
             self.assertEqual(second, "springfield-tv")
+
+    def test_display_rotate_3_mapping(self):
+        axes = SimpleNamespace(ABS_MT_POSITION_X=0, ABS_MT_POSITION_Y=1)
+        device = SimpleNamespace(absinfo=lambda axis: SimpleNamespace(min=0, max=(639, 479)[axis]))
+        mapper = build_mapper(device, axes)
+        self.assertEqual(mapper.map(0, 479), (0, 0))
+        self.assertEqual(mapper.map(639, 0), (639, 479))
+        self.assertEqual(channel_at(mapper.map(365, 353)), "springfield-tv")
+        self.assertEqual(channel_at(mapper.map(344, 120)), "treehouse-after-dark")
+        self.assertTrue(shutdown_at(mapper.map(520, 240)))
+        self.assertTrue(shutdown_confirm_at(mapper.map(320, 240)))
+        detector = ReleaseGestureDetector()
+        detector.update(mapper.map(320, 80), 0)
+        self.assertEqual(detector.release(mapper.map(320, 400), 0.4).kind, "swipe-left")
+        detector.update(mapper.map(320, 400), 1)
+        self.assertEqual(detector.release(mapper.map(320, 80), 1.4).kind, "swipe-right")
 
     def test_portrait_touch_coordinates_rotate_to_landscape(self):
         mapper = TouchMapper(0, 479, 0, 639, width=640, height=480, rotation=90)
