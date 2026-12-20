@@ -101,9 +101,10 @@ systemd before restarting it.
 
 ### Optional KBBL-TV startup
 
-The [boot sign-on and prototype test](docs/BOOT_SIGN_ON.md) covers installation,
-timing and rollback. It plays during startup and yields to the first program.
-Pulling the code alone leaves the sign-on disabled on a new installation.
+For the Zero W prototype, use the [static KBBL test card](docs/BOOT_SIGN_ON.md)
+to show the 640x480 artwork early without a second video decoder. The installer
+supports static, off and movie modes. A pull alone leaves the current boot
+mode unchanged. No display rotation or kernel changes are required.
 
 ### Touch controls
 
