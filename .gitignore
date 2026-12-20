@@ -19,6 +19,8 @@ commercials/**/*.mkv
 commercials/**/*.mov
 commercials/**/*.avi
 commercials/incoming/
+commercials/twin-cities/
+commercials/twin-cities-only/
 commercials/**/manifests/*.json
 commercials/**/manifests/*-review.html
 commercials/**/manifests/index.html

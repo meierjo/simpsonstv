@@ -27,6 +27,25 @@ ffmpeg -i "input-file" -vf scale=-2:480 \
   -preset fast -crf 23 -pix_fmt yuv420p "output-file.mp4"
 ```
 
+## Twin Cities playback pool
+
+The configured playback root is `commercials/twin-cities-only`. Each eligible
+clip in [twin-cities-selection.json](twin-cities-selection.json) comes from a
+Minneapolis–St. Paul aircheck. Prefer KITN/WFTC recordings, especially from
+*The Simpsons*. A year stays ad-free until it has a verified local clip.
+The earlier mixed pool and `commercials/v2` remain available as source material.
+
+Build the pool on the Mac from the existing local files:
+
+```bash
+python3 tools/build_twin_cities_pool.py --reels "/path/to/Fox reels.nosync"
+```
+
+Open `commercials/twin-cities-only/index.html` to review the finished clips.
+Placement tags describe intended use. The current scheduler uses its existing
+placement behavior. The builder requires a fresh output directory so older
+manifests cannot be mixed into it.
+
 ## Automatic reel importer
 
 The importer downloads a saved source, detects black-screen transitions,
@@ -120,10 +139,10 @@ in `config/commercials.json` always wins.
 The player reads only approved clips whose files still exist. By default it
 selects one exact-year commercial before each episode, avoids recent repeats,
 and adds an approved sponsor bumper first when that year has one. Copy the
-complete directory—including `manifests/`—to the Pi:
+configured pool—including `manifests/`—to the Pi:
 
 ```bash
-rsync -av --progress commercials/v2/ pi@simpsonstv.local:~/simpsonstv/commercials/v2/
+rsync -av --progress commercials/twin-cities-only pi@simpsonstv.local:~/simpsonstv/commercials/
 ```
 
 Set `enabled` to `false` in `config/commercials.json` to return to episode-only

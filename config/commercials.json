@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "root": "commercials/v2",
+  "root": "commercials/twin-cities-only",
   "recent_limit": 12,
   "include_sponsor_bumpers": true,
   "suppress_initial_preroll": true,

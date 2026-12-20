@@ -58,6 +58,42 @@ reference. Source-city local ads should not be labeled as Twin Cities ads.
 
 ### Confirmed Twin Cities station material
 
+The [selection manifest](../commercials/twin-cities-selection.json) covers
+every year from 1989 through 1999 with cuts from Twin Cities broadcasts.
+Playback uses approved clips for the episode's year. The national reels above
+are historical references.
+
+| Year | Local source | Status or first cut |
+|---|---|---|
+| 1989 | [KITN, March 17](https://www.youtube.com/watch?v=Y8cgqUo_pCQ) | Cub Foods approved |
+| 1990 | [KMSP commercials](https://www.youtube.com/watch?v=CeMu11ab3fs) | Coon Rapids Chrysler / McKay, Mitsubishi Big Money Giveaway, and Highland Superstores approved |
+| 1991 | [KITN, May 7](https://www.youtube.com/watch?v=f9gfrV0fBlk) | Metro Transit and KITN's Inside Mayberry promo approved |
+| 1992 | [KITN, January 6](https://www.youtube.com/watch?v=MKivHV-Wwq4) | Monster Mania, The Liquor Depot, and Fox 29 Bridal Fair approved |
+| 1993 | [WCCO, May 13](https://www.youtube.com/watch?v=p5SJAn5QLm0) | BOB 100 FM and KDWB 101.3 approved |
+| 1994 | [KITN, April 10](https://www.youtube.com/watch?v=UOJoS_VK0cc) | Burns’ Heir promo and KEGE 93.7 The Edge approved |
+| 1995 | [WFTC, April 28](https://www.youtube.com/watch?v=Xn-QwcbwwN8) | “‘Round Springfield” premiere promo approved |
+| 1996 | [KSTP, March 2](https://www.youtube.com/watch?v=ETyM5D2x-f8) | TCF Bank and Minneapolis International Motorcycle Show approved |
+| 1997 | [WFTC, January 12](https://www.youtube.com/watch?v=2r9P1fKw_Nw) | Three clips approved from the Fox 29 batch |
+| 1998 | [WFTC, May 31](https://www.youtube.com/watch?v=lPPPAJxNY0I) | 10-second *Simpsons* rerun promo approved |
+| 1999 | [WFTC, January 10](https://www.youtube.com/watch?v=aiGltrzCLlk) | Four clips approved from the Fox 29 batch |
+
+These are viewing sources with uploader-identified local provenance. A
+clip becomes eligible for playback after approval.
+
+- **WFTC Fox 29 review batch:**
+  - [January 12, 1997 — The Springfield Files / The X-Files](https://www.youtube.com/watch?v=2r9P1fKw_Nw):
+    the review batch contains a Fox 29 weekday Simpsons promo, Tylenol Sinus,
+    and Burger King's $2.22 spot.
+  - [January 10, 1999 — Fox Sunday lineup](https://www.youtube.com/watch?v=aiGltrzCLlk):
+    the uploader's spot list identifies **#4 Ford Simpsons sponsor bumper**,
+    **#15 KS95 94.5 FM**, and **#16 Fox 29 contest with John Randle**. Keep the
+    Ford bumper separate from **#5 Ford F-Series**. The batch also includes
+    **#3**, the Fox 29 weeknight Simpsons promo.
+  - The local review page is `commercials/incoming/fox29-review/index.html`.
+    Its companion `clips.json` records each clip's aircheck date, source,
+    start and end times, duration, and suggested placement. The Ford bumper
+    is a six-second exception to the 10–15 second intro-break range.
+    The review folder is ignored by Git and sits outside the active pool.
 - 1992 KITN Minneapolis-Saint Paul commercial reel:
   <https://www.youtube.com/watch?v=MKivHV-Wwq4>
 - 1994 KITN Twin Cities commercial breaks:
