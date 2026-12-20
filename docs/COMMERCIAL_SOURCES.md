@@ -77,6 +77,30 @@ are historical references.
 | 1998 | [WFTC, May 31](https://www.youtube.com/watch?v=lPPPAJxNY0I) | 10-second *Simpsons* rerun promo approved |
 | 1999 | [WFTC, January 10](https://www.youtube.com/watch?v=aiGltrzCLlk) | Four clips approved from the Fox 29 batch |
 
+The review pool also includes new Fox 29 cuts from these recordings.
+
+- 1989 KITN [All in the Family](https://www.youtube.com/watch?v=SEbJONfMNNg)
+  and [The Beverly Hillbillies](https://www.youtube.com/watch?v=aWClUtDzb3k)
+  commercial breaks, digitized by TCMediaNow. The upload credits identify the
+  year. Exact air dates are unconfirmed.
+- 1998 WFTC [July 16 Fox commercial breaks](https://www.youtube.com/watch?v=ATUtn6JC74U),
+  including the WFTC station ID and the Fox 29 Fantasy Garage promotion.
+
+The downloaded 1995 WFTC [February 17 Fox commercial breaks](https://www.youtube.com/watch?v=PkXODk4FrLw)
+file contained a German dub. Its eight cuts were removed from the review pool.
+
+The downloaded copy of the [April 28 WFTC reel](https://www.youtube.com/watch?v=Jj4JkBteIVM)
+also contains only German audio. Ten speech samples across the 22:56 file
+confirmed the dub. YouTube's player listed an English original track.
+A separate download of the English original was verified with ten spoken
+audio samples. Twelve cuts are approved, including the standalone Snapple ad.
+The Snapple X-Files sponsor bumper was removed.
+
+The expanded pool has 103 approved clips across 1989–1999. The WCCO News 4
+“Unbearable Decision” and KSTP Weather Center 5 “Winter Weather” station
+promos were removed during review.
+
+
 These are viewing sources with uploader-identified local provenance. A
 clip becomes eligible for playback after approval.
 
