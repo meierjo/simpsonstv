@@ -6,7 +6,6 @@ from pathlib import Path
 import sys
 import time
 
-from tv.boot import signal_playback
 from tv.catalog import scan_library
 from tv.channel_3000 import Channel3000
 from tv.breaks import load_break_cues
@@ -89,7 +88,7 @@ def main():
         ident_directory=REPOSITORY_ROOT / "assets" / "idents",
         scheduler=scheduler,
         state_store=state_store,
-        backend=OmxPlayerBackend(on_first_launch=signal_playback),
+        backend=OmxPlayerBackend(),
         commercial_scheduler=commercial_scheduler,
         episode_metadata=metadata,
         broadcast_years=broadcast_years,

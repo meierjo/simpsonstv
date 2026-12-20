@@ -99,12 +99,10 @@ The updated player requires Python 3. Copy `systemd/tvplayer.service` to
 `/etc/systemd/system/tvplayer.service` on the original build, then reload
 systemd before restarting it.
 
-### Optional KBBL-TV startup
+### KBBL-TV startup
 
-For the Zero W prototype, use the [static KBBL test card](docs/BOOT_SIGN_ON.md)
-to show the 640x480 artwork early without a second video decoder. The installer
-supports static, off and movie modes. A pull alone leaves the current boot
-mode unchanged. No display rotation or kernel changes are required.
+[Install the KBBL test card](docs/BOOT_SIGN_ON.md) using the Raspberry Pi
+Plymouth theme. Run the installer once on each Pi after pulling this update.
 
 ### Touch controls
 
