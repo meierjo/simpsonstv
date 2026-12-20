@@ -7,13 +7,12 @@ this build, the filter documented in the troubleshooting session uses a
 Adafruit PAM8302A input.
 
 ```text
-Pi GPIO 19 (pin 35) ── 1.2 kΩ ──┬── PAM8302A A+
-                                │
-                              10 nF
-                                │
-Pi GND ─────────────────────────┴── PAM8302A GND and A−
-Pi 5 V ──────────────────────────── PAM8302A VIN
-Speaker ─────────────────────────── across PAM8302A OUT+ and OUT−
+Pi GPIO 19 (pin 35) ──[1.2 kΩ]── PAM8302A A+
+PAM8302A A+ ──────────[10 nF]──── PAM8302A A−
+PAM8302A A− ────────── jumper ─── PAM8302A GND
+Pi GND ────────────────────────── PAM8302A GND
+Pi 5 V ────────────────────────── PAM8302A VIN
+PAM8302A OUT+ ──────── speaker ── PAM8302A OUT−
 ```
 
 - A standard ¼ W resistor is sufficient. A four-band 1.2 kΩ ±5% resistor has
@@ -22,9 +21,14 @@ Speaker ────────────────────────
 - Use one nonpolarized 10 nF capacitor. The orange ceramic disc in the build
   photo is marked `103M` (`103` is 10,000 pF, and `M` is ±20%). A 10 nF
   polyester film (Mylar) capacitor is also suitable.
-- Unplug the Pi before soldering. Put the capacitor close to the amp, from
-  the **amp side of the resistor** to the amp GND pad. The existing A− to
-  GND jumper stays in place. Insulate the inline resistor joints.
+- Unplug the Pi before soldering. Place the capacitor directly across
+  **A+ and A−**. The separate **A− to GND jumper** makes A− ground for the
+  filter and keeps the wiring to a maximum of two connections per pad.
+  Insulate the inline resistor joints.
+  - **A+** receives the signal lead after the resistor and one capacitor leg.
+  - **A−** receives the other capacitor leg and one end of the jumper.
+  - **GND** receives Pi ground and the other end of the jumper.
+  - **VIN** receives Pi 5 V.
 - The amp uses a bridge-tied speaker output. Keep both speaker leads isolated
   from ground.
 
