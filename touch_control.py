@@ -160,7 +160,7 @@ def run():
 
     def tuned_channel():
         state = state_store.load()
-        return "channel-3000" if state.future_mode else state.channel_id
+        return state.hidden_channel or state.channel_id
 
     def open_channel_menu():
         nonlocal menu, menu_open, menu_armed, menu_page, menu_deadline
@@ -366,11 +366,10 @@ def run():
                                     menu_deadline = (
                                         time.monotonic() + MENU_TIMEOUT_SECONDS
                                     )
-                            elif unlocked and future.episodes:
-                                state_store.start_manual()
+                            elif unlocked and future.advance(state_store):
                                 menu_open = _close_menu(menu, state_store)
                                 menu = None
-                                print("Channel 3000 unlocked", flush=True)
+                                print("Tuned to %s" % tuned_channel(), flush=True)
                             elif gesture is not None and gesture.kind.startswith("swipe-"):
                                 if swipe_returns_to_playback(menu_page, gesture.kind):
                                     print("Channel menu returned to playback", flush=True)

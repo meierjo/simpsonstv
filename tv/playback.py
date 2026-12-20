@@ -242,7 +242,7 @@ class PlaybackController:
         self.ident_directory = ident_directory
         self._last_channel_id = None
         self.future = future
-        self.in_future = False
+        self.hidden_station = None
         self.channels = channels
         self.scheduler = scheduler
         self.state_store = state_store
@@ -272,19 +272,28 @@ class PlaybackController:
 
     def play_next(self):
         state = self.state_store.load()
-        returning = self.in_future and not state.future_mode
-        if returning:
-            self.in_future = False
-            self.future.transition(
-                "exit", self, lambda: bool(self.state_store.load().future_mode)
-            )
+        previous = self.hidden_station
+        # Jump directly from the future into Dreamland. On the way out,
+        # restore the broadcast once, then play the destination ident.
+        returning = previous is not None and not state.hidden_channel
+        resuming_future = previous is not None and previous is not self.future and (
+            state.hidden_channel == "channel-3000"
+        )
+        if returning or resuming_future:
+            self.hidden_station = None
+            kind = "exit_future" if resuming_future else "exit"
+            target = state.hidden_channel
+            previous.transition(kind, self, lambda: self.state_store.load().hidden_channel != target)
             state = self.state_store.load()
-        if state.future_mode:
-            if self.future and self.future.episodes:
-                entering = not self.in_future
-                self.in_future = True
-                return self.future.play(self, state, entering)
-            state = self.state_store.finish_future(state.future_mode)
+        if state.hidden_channel:
+            station = self.future
+            if station and state.dream_mode:
+                station = station.dreamland
+            if station and station.episodes:
+                entering = station is not self.hidden_station
+                self.hidden_station = station
+                return station.play(self, state, entering)
+            state = self.state_store.leave_hidden(state)
         channel = self.channels.get(state.channel_id)
         if channel is None:
             channel = self.channels[DEFAULT_CHANNEL_ID]
@@ -293,7 +302,7 @@ class PlaybackController:
 
         def channel_changed():
             current = self.state_store.load()
-            return current.channel_id != selected_channel_id or bool(current.future_mode)
+            return current.channel_id != selected_channel_id or bool(current.hidden_channel)
 
         def menu_open():
             return self.state_store.load().menu_open

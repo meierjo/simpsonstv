@@ -1,0 +1,5 @@
+{
+  "enabled": true,
+  "random_probability": 0.05,
+  "recent_limit": 12
+}

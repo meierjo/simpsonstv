@@ -1,45 +1,64 @@
-# Channel 3000
+# Channels 3000 and 0001
 
-The player and touch listener scan `~/simpsonstv/.futurama/` at startup.
-Copy completed MP4s there, including season subfolders. Use an SxxExx code in
-each filename. Keep these files outside `videos/` because episode numbers
-overlap with Springfield TV. The media directory is ignored by Git.
+Both services scan these directories under `~/simpsonstv/` at startup.
+
+| Station | Episode folder | Settings |
+| --- | --- | --- |
+| Springfield and specials | `videos/` | Regular tuner |
+| 3000 · Futurama | `.futurama/` | `config/channel_3000.json` |
+| 0001 · Disenchantment | `.disenchantment/` | `config/channel_0001.json` |
+
+Use Pi-ready MP4s with an episode code such as `S01E01 - Title.mp4`.
+Season subfolders work. Keep the libraries separate because episode numbers
+overlap. Git ignores both hidden libraries. An empty or disabled station
+cannot be tuned or intercept playback. Dreamland requires a working Channel 3000.
+To disable a station, set its `enabled` flag to false.
 
 This build pairs `display_rotate=3` in the Pi's boot config with
 `touch_rotation` of 270 in `config/display.json`. Older mounts using
 `display_rotate=1` use 90. Reboot after changing the boot config.
 
-After copying the branch files and media to the Pi, restart both services
+After copying the updates and media to the Pi, restart both services
 with `sudo systemctl restart tvplayer tvtouch`. For logs use
 `journalctl -fu tvplayer -u tvtouch`.
 
-## Manual reception
+## Touch paths
 
-1. Swipe left from playback to open the tuner. Swipe left to reach specials.
-2. Swipe left three more times within five seconds. A different gesture
-   clears the count. No card is added to the tuner.
-3. Watch the ship ident and two programs. There should be no ads or second
-   ident. Tap to check the episode title and Channel 3000 label.
-4. Open the tuner and swipe right to resume. To leave, select any channel,
-   including the previous channel. Both pages stay neutral while hidden
-   programming is on air. The restore clip plays once.
-   Restarting the player also clears the hidden mode.
+| Starting point | Gesture | Destination |
+| --- | --- | --- |
+| Playback | Tap | Now Playing for four seconds |
+| Playback | Swipe left once | Main tuner, Springfield TV and Treehouse After Dark |
+| Playback | Swipe left twice | Specials, Festive Favorites, Sideshow Bob and Krusty Classics |
+| Either page | Tap Good Night, Springfield | Shutdown confirmation, hold one second to confirm |
+| Specials | Swipe right | Main tuner |
+| Main tuner | Swipe right | Resume playback |
 
-## Random reception
+For each hidden jump, swipe left five times from playback. The first two open
+the tuner and specials. Make the last three within five seconds. A different
+gesture clears the count. Wait for playback before repeating the sequence.
 
-Only a completed Springfield TV episode can trigger the 1% roll. A successful
-roll plays the ident, one episode and the restore clip. The next 25 completed
-Springfield episodes skip the roll. The cooldown and separate 12-item
-Futurama history survive restarts. A channel selection interrupts playback.
+1. From a regular channel, tune into 3000 and watch the ship intro.
+2. From 3000, tune into 0001 and watch the dragon intro.
+3. From 0001, return to Springfield TV.
 
-To exercise the random path quickly, use a separate test copy with a fresh
-runtime directory, a short S01E01 MP4 in videos, and two short clips in
-.futurama. Set `random_probability` in the test copy of
-`config/channel_3000.json` to 1.0. Disable ads in that copy. Let the first
-Springfield clip finish without touching the tuner. Expect one interception
-followed by normal playback. Try the manual sequence during cooldown.
+Manual tuning plays continuously without ads. Tap to verify the live episode
+title. Both tuner pages stay neutral. Select any ordinary card to leave early.
+A player restart clears hidden tuning and preserves each station's separate
+12-episode history and the Springfield cooldown.
 
-Missing transition clips are skipped. An empty library disables both
-triggers. A failed Futurama playback returns to the selected normal channel.
-To disable the feature, set `enabled` to false in `config/channel_3000.json`
-and restart both services.
+## Random interceptions
+
+After each eligible Springfield TV episode there's a 1% chance of one Futurama
+episode. The next 25 completed Springfield episodes skip that roll.
+Every completed Futurama episode, including a random one, has a 5% chance
+of one Disenchantment episode. The double surprise has a 1 in 2,000 chance
+per eligible Springfield episode with both libraries available.
+
+Dreamland returns to New New York if you tuned to 3000 manually. A double
+interception returns directly to Springfield. Missing transition clips are skipped.
+
+To test, use a separate copy with fresh runtime state, ads disabled and short
+S01E01 MP4s in all three folders. Set both random_probability values to 1.0
+in that copy and restart both services. Expect Springfield → 3000 → 0001 →
+Springfield, then a normal episode during cooldown. Tune to 3000 manually
+and check that 0001 returns to 3000 after one episode.

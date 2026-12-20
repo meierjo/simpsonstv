@@ -135,7 +135,7 @@ safely falls back to the original direct channel toggle.
 ### Springfield Cable artwork
 
 A yellow border and red ON AIR badge identify the current station. The other
-page stays neutral. Both pages stay neutral on Channel 3000. The four-second
+page stays neutral. Both pages stay neutral on hidden channels. The four-second
 Now Playing banner uses the bottom 160 pixels and live OMXPlayer subtitles.
 The sample skyline and episode title in the design file never cover the show.
 
@@ -173,7 +173,7 @@ boot-time importer keeps a recovery backup, stores only a derived WPA PSK, and
 removes the plaintext request after success. Installation, recovery, and
 security details are in [`docs/GIFT_AND_SECURITY.md`](docs/GIFT_AND_SECURITY.md).
 
-See [Channel 3000](docs/CHANNEL_3000.md) for the hidden tuner sequence,
+See [Channels 3000 and 0001](docs/CHANNEL_3000.md) for the hidden tuner sequence,
 random broadcasts, display orientation and Pi test steps.
 
 ## Curated channels

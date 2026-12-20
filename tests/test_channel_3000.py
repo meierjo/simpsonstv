@@ -162,3 +162,126 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(self.played(), ["3000-entry"])
         self.assertEqual(self.store.load().channel_id, "holiday-special")
         self.assertFalse(self.store.load().future_recent)
+
+    def enable_dreamland(self):
+        src = Path(__file__).resolve().parents[1] / "config/channel_0001.json"
+        (self.root / "config/channel_0001.json").write_bytes(src.read_bytes())
+        folder = self.root / ".disenchantment/Season 1"
+        folder.mkdir(parents=True)
+        for episode in ("S01E01", "S01E02"):
+            (folder / ("Dreamland.%s.Pilot.360p.mp4" % episode)).write_bytes(b"test")
+        for kind in ("entry", "exit", "exit_future"):
+            (self.root / ("assets/channel_0001_%s.mp4" % kind)).touch()
+        self.future = Channel3000(self.root)
+        self.player.future = self.future
+
+    def swipe_sequence(self):
+        # Opening swipe enters page zero. The next swipe enters specials.
+        self.store.set_menu_open(True)
+        unlock = self.future.unlock
+        unlock.reset()
+        results = [unlock.release(page, "swipe-left", t)
+                   for t, page in enumerate((0, 1, 1, 1))]
+        self.assertEqual(results, [False, False, False, True])
+        self.assertTrue(self.future.advance(self.store))
+        self.store.set_menu_open(False)
+
+    @patch("tv.channel_3000.random.random", return_value=0.05)
+    def test_full_manual_loop_and_threshold(self, roll):
+        self.enable_dreamland()
+        self.swipe_sequence()
+        future, _ = self.player.play_next()
+        self.assertEqual(self.store.load().hidden_channel, "channel-3000")
+        self.swipe_sequence()
+        first, _ = self.player.play_next()
+        second, _ = self.player.play_next()
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.played(), ["3000-entry", future.episode_id, "0001-entry",
+                                         first.episode_id, second.episode_id])
+        self.ads.choose_preroll.assert_not_called()
+        self.assertEqual(self.store.load().future_recent, (future.episode_id,))
+        self.assertEqual(self.store.load().dream_recent, (first.episode_id, second.episode_id))
+        details = self.player.now_playing_store.load()
+        self.assertEqual(details["channel_id"], "channel-0001")
+        self.assertEqual(details["title"], "Pilot")
+        roll.assert_called_once()
+        self.swipe_sequence()
+        self.assertEqual(self.player.play_next()[0], self.normal)
+        self.assertEqual(self.played()[-3:], ["0001-exit", "ident-springfield-tv", "S01E01"])
+
+    @patch("tv.channel_3000.random.random", side_effect=[0.009, 0.049])
+    def test_double_interception_ends_in_springfield(self, roll):
+        self.enable_dreamland()
+        self.player.play_next()
+        future, _ = self.player.play_next()
+        self.assertEqual(self.store.load().modes, ("", "random"))
+        dream, _ = self.player.play_next()
+        self.assertEqual(self.store.load().modes, ("", ""))
+        self.assertEqual(self.store.load().cooldown, 25)
+        self.player.play_next()
+        self.assertEqual(roll.call_count, 2)
+        self.assertEqual(self.played(), [
+            "S01E01", "3000-entry", future.episode_id, "0001-entry",
+            dream.episode_id, "0001-exit", "ident-springfield-tv", "S01E01"
+        ])
+
+    @patch("tv.channel_3000.random.random", side_effect=[0.01, 0.9])
+    def test_single_dreamland_interception_resumes_manual_futurama(self, roll):
+        self.enable_dreamland()
+        self.swipe_sequence()
+        first, _ = self.player.play_next()
+        self.assertEqual(self.store.load().modes, ("manual", "random"))
+        self.player.play_next()
+        self.assertEqual(self.store.load().modes, ("manual", ""))
+        second, _ = self.player.play_next()
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.played()[-3:], ["0001-exit_future", "3000-entry", second.episode_id])
+        self.ads.choose_preroll.assert_not_called()
+
+    @patch("tv.channel_3000.random.random")
+    def test_unavailable_dreamland_preserves_channel_3000(self, roll):
+        self.swipe_sequence()
+        self.assertFalse(self.future.advance(self.store))
+        self.player.play_next()
+        self.assertEqual(self.store.load().modes, ("manual", ""))
+        roll.assert_not_called()
+        self.enable_dreamland()
+        (self.root / "config/channel_0001.json").write_text('{"enabled":false}')
+        self.assertFalse(Channel3000(self.root).advance(self.store))
+
+    @patch("tv.channel_3000.random.random", return_value=0)
+    def test_tuner_overrides_pending_random_return(self, roll):
+        self.enable_dreamland()
+        self.swipe_sequence()
+        self.player.play_next()
+
+        def escape(item, should_stop, should_pause):
+            if item.episode_id != "0001-entry":
+                self.store.set_channel("holiday-special")
+                self.assertTrue(should_stop())
+            return 0
+
+        self.backend.play.side_effect = escape
+        self.player.play_next()
+        self.assertEqual(self.store.load().modes, ("", ""))
+        self.assertEqual(self.store.load().channel_id, "holiday-special")
+        roll.assert_called_once()
+
+    @patch("tv.channel_3000.random.random")
+    def test_no_interception_after_interrupted_or_failed_futurama(self, roll):
+        self.enable_dreamland()
+        self.swipe_sequence()
+        self.backend.play.side_effect = [0, 1]
+        self.assertEqual(self.player.play_next()[1], 1)
+        self.assertFalse(self.store.load().hidden_channel)
+        self.swipe_sequence()
+
+        def advance(item, should_stop, should_pause):
+            self.swipe_sequence()
+            self.assertTrue(should_stop())
+            return 0
+
+        self.backend.play.side_effect = advance
+        self.player.play_next()
+        self.assertEqual(self.store.load().modes, ("", "manual"))
+        roll.assert_not_called()

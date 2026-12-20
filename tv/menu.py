@@ -217,8 +217,10 @@ class OmxInfoOverlay(OmxChannelMenu):
         self.runtime_directory = Path(runtime_directory)
 
     def show_details(self, details):
-        name = ("now_playing_springfield.mp4" if details.get("channel_id") == "springfield-tv"
-                else "now_playing_background.mp4")
+        name = {
+            "springfield-tv": "now_playing_springfield.mp4",
+            "channel-0001": "now_playing_dreamland.mp4",
+        }.get(details.get("channel_id"), "now_playing_background.mp4")
         asset = self.asset_directory / name
         if not asset.is_file():
             raise RuntimeError("Now-playing background is missing: %s" % asset)

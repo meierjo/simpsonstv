@@ -28,3 +28,6 @@ commercials/v2/analysis/
 
 # Local Channel 3000 media
 /.futurama/
+
+# Local Channel 0001 media
+/.disenchantment/

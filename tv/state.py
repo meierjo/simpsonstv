@@ -20,6 +20,19 @@ class PlayerState:
     future_mode: str = ""
     future_recent: tuple = ()
     cooldown: int = 0
+    dream_mode: str = ""
+    dream_recent: tuple = ()
+
+    @property
+    def hidden_channel(self):
+        # A random Dreamland visit can temporarily cover a manual Futurama session.
+        if self.dream_mode:
+            return "channel-0001"
+        return "channel-3000" if self.future_mode else ""
+
+    @property
+    def modes(self):
+        return self.future_mode, self.dream_mode
 
 
 class StateStore:
@@ -42,12 +55,17 @@ class StateStore:
                 raise ValueError("invalid state")
             mode = data.get("future_mode", "")
             history = data.get("future_recent", [])
+            dream_mode = data.get("dream_mode", "")
+            dream_history = data.get("dream_recent", [])
             cooldown = data.get("cooldown", 0)
             channel_id = data.get("channel", DEFAULT_CHANNEL_ID)
             recent_ids = data.get("recent", [])
             menu_open = data.get("menu_open", False)
             if (
                 mode not in ("", "manual", "random")
+                or dream_mode not in ("", "manual", "random")
+                or not isinstance(dream_history, list)
+                or not all(isinstance(item, str) for item in dream_history)
                 or not isinstance(history, list)
                 or not all(isinstance(item, str) for item in history)
                 or not isinstance(cooldown, int) or cooldown < 0
@@ -56,7 +74,10 @@ class StateStore:
                 or not isinstance(menu_open, bool)
             ):
                 raise ValueError("invalid state values")
-            return PlayerState(channel_id, tuple(recent_ids), menu_open, mode, tuple(history), cooldown)
+            return PlayerState(
+                channel_id, tuple(recent_ids), menu_open, mode, tuple(history),
+                cooldown, dream_mode, tuple(dream_history),
+            )
         except (OSError, ValueError):
             # State is convenience, not media. A partial write or manual edit
             # must never keep the television off the air.
@@ -80,6 +101,8 @@ class StateStore:
                         "future_mode": state.future_mode,
                         "future_recent": list(state.future_recent),
                         "cooldown": state.cooldown,
+                        "dream_mode": state.dream_mode,
+                        "dream_recent": list(state.dream_recent),
                         "recent": list(state.recent_ids),
                     },
                     temporary_file,
@@ -114,14 +137,14 @@ class StateStore:
             # A touch selection wins over a finishing episode.
             if expected is not None and state != expected:
                 return state
-            if expected_mode is not None and state.future_mode != expected_mode:
+            if expected_mode is not None and state.modes != expected_mode:
                 return state
             updated = replace(state, **changes)
             self._save_unlocked(updated)
             return updated
 
     def set_channel(self, channel_id):
-        return self._update(channel_id=channel_id, future_mode="")
+        return self._update(channel_id=channel_id, future_mode="", dream_mode="")
 
     def set_menu_open(self, menu_open):
         return self._update(menu_open=bool(menu_open))
@@ -130,13 +153,30 @@ class StateStore:
         return self._update(recent_ids=tuple(recent_ids))
 
     def start_manual(self):
-        return self._update(future_mode="manual")
+        return self._update(future_mode="manual", dream_mode="")
 
-    def set_future_history(self, ids):
-        return self._update(future_recent=tuple(ids))
+    def advance_hidden(self, state):
+        if state.dream_mode:
+            return self._update(expected=state, channel_id=DEFAULT_CHANNEL_ID,
+                                future_mode="", dream_mode="")
+        if state.future_mode:
+            return self._update(expected=state, future_mode="", dream_mode="manual")
+        return self._update(expected=state, future_mode="manual")
 
-    def finish_future(self, mode):
-        return self._update(expected_mode=mode, future_mode="")
+    def set_hidden_history(self, state, ids):
+        key = "dream_recent" if state.dream_mode else "future_recent"
+        return self._update(expected_mode=state.modes, **{key: tuple(ids)})
+
+    def leave_hidden(self, state):
+        return self._update(expected_mode=state.modes, future_mode="", dream_mode="")
+
+    def intercept_dreamland(self, state):
+        # A single intercepted Futurama episode has already finished.
+        resume = "manual" if state.future_mode == "manual" else ""
+        return self._update(expected_mode=state.modes, future_mode=resume, dream_mode="random")
+
+    def finish_dreamland(self, state):
+        return self._update(expected_mode=state.modes, dream_mode="")
 
     def finish_springfield(self, expected, intercept, cooldown):
         if intercept:

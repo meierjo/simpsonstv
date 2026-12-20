@@ -10,7 +10,7 @@ from tv.menu import OmxChannelMenu, OmxInfoOverlay
 class MenuTests(unittest.TestCase):
     def test_off_page_and_hidden_channels_use_neutral_art(self):
         for page, other in ((0, "sideshow-bob"), (1, "treehouse-after-dark")):
-            for name in (other, "channel-3000"):
+            for name in (other, "channel-3000", "channel-0001"):
                 self.assertEqual(OmxChannelMenu.menu_filename(name, page),
                                  "channel_menu_page%d_neutral.mp4" % page)
 
@@ -20,7 +20,8 @@ class MenuTests(unittest.TestCase):
             root = Path(tmp)
             assets = Path(__file__).resolve().parents[1] / "assets"
             for channel, background in (("springfield-tv", "springfield"),
-                                        ("channel-3000", "background")):
+                                        ("channel-3000", "background"),
+                                        ("channel-0001", "dreamland")):
                 overlay = OmxInfoOverlay(assets, root)
                 overlay.show_details({"title": "Pilot", "channel_id": channel,
                                       "channel_name": channel, "episode": 1, "season": 1})

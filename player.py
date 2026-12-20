@@ -72,8 +72,8 @@ def main():
         break_cues = {}
     state_store = StateStore(REPOSITORY_ROOT / "runtime" / "state.json")
     initial_state = state_store.load()
-    if initial_state.future_mode:
-        initial_state = state_store.finish_future(initial_state.future_mode)
+    if initial_state.hidden_channel:
+        initial_state = state_store.leave_hidden(initial_state)
     if initial_state.channel_id not in channels:
         initial_state = state_store.set_channel("springfield-tv")
     scheduler = EpisodeScheduler(

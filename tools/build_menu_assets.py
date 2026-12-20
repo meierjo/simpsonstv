@@ -131,6 +131,8 @@ def main():
             write_asset(Path(filename).stem, build_image(channel, page))
     write_asset("now_playing_background", build_now_playing_background(), 4)
     write_asset("now_playing_springfield", build_now_playing_background(True), 4)
+    dreamland = ASSET_DIRECTORY / "now_playing_dreamland.png"
+    encode_clip(dreamland, dreamland.with_suffix(".mp4"), 4)
     write_asset("good_night_springfield", artwork("signoff").resize(SIZE))
     write_asset("shutdown_confirmation", artwork("shutdown").resize(SIZE))
 
