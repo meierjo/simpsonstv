@@ -73,7 +73,7 @@ python3 tools/preview_channel.py /path/to/encoded/videos \
 Channel definitions live in `config/channels.json`; episode tags live in
 `config/episodes.json`.
 
-### Switching channels before the touch UI
+### Switching channels
 
 The player reads a small persistent state file before choosing each episode.
 List or select channels from the Pi command line:
@@ -84,9 +84,16 @@ python3 tools/set_channel.py treehouse-after-dark
 python3 tools/set_channel.py springfield-tv
 ```
 
-The selected channel takes effect after the current episode. Restart
-`tvplayer.service` after selecting a channel to switch immediately. Recent
-episode history is preserved across service restarts.
+Changing channels interrupts playback and plays the destination station ident
+before any ads or episode opening. Springfield TV uses the KBBL-TV ident.
+Channel 3000 keeps its ship intro and plays its restore clip before the
+returning station's ident. Booting, resuming, reselecting the same station
+and advancing to its next episode skip the ident. Missing or failed clips
+do not block programming.
+
+The four-second station clips live in `assets/idents/<channel-id>.mp4`.
+Check `journalctl -u tvplayer -f` for station clip names when testing.
+Recent episode history is preserved across service restarts.
 
 The updated player requires Python 3. Copy `systemd/tvplayer.service` to
 `/etc/systemd/system/tvplayer.service` on the original build, then reload

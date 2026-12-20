@@ -4,7 +4,6 @@ import json
 import re
 from pathlib import Path
 import random
-import subprocess
 
 from dataclasses import replace
 
@@ -81,18 +80,7 @@ class Channel3000:
 
     def transition(self, kind, controller, changed):
         path = self.root / "assets" / ("channel_3000_%s.mp4" % kind)
-        if not path.is_file():
-            return
-        try:
-            code = controller.backend.play(
-                Episode("3000-" + kind, 0, 0, kind, path),
-                should_stop=changed,
-                should_pause=lambda: controller.state_store.load().menu_open,
-            )
-            if code:
-                print("Skipping Channel 3000 %s (%s)" % (kind, code), flush=True)
-        except (OSError, subprocess.SubprocessError) as error:
-            print("Skipping Channel 3000 %s (%s)" % (kind, error), flush=True)
+        controller.play_transition(Episode("3000-" + kind, 0, 0, kind, path), changed)
 
     def play(self, controller, state, entering):
         store = controller.state_store

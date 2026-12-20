@@ -85,6 +85,7 @@ def main():
     controller = PlaybackController(
         channels=channels,
         future=Channel3000(REPOSITORY_ROOT),
+        ident_directory=REPOSITORY_ROOT / "assets" / "idents",
         scheduler=scheduler,
         state_store=state_store,
         backend=OmxPlayerBackend(),

@@ -8,6 +8,7 @@ import subprocess
 import time
 
 from tv.breaks import break_cue_for_episode, format_omx_position
+from tv.catalog import Episode
 from tv.commercials import broadcast_year_for_episode
 from tv.state import DEFAULT_CHANNEL_ID
 
@@ -236,7 +237,10 @@ class PlaybackController:
         suppress_initial_preroll=True,
         now_playing_store=None,
         future=None,
+        ident_directory=None,
     ):
+        self.ident_directory = ident_directory
+        self._last_channel_id = None
         self.future = future
         self.in_future = False
         self.channels = channels
@@ -250,9 +254,26 @@ class PlaybackController:
         self.now_playing_store = now_playing_store
         self._initial_broadcast_pending = bool(suppress_initial_preroll)
 
+    def play_transition(self, clip, changed):
+        """Optional station clips share the program's pause and retune controls."""
+        if not clip.path.is_file():
+            print("Missing station clip: %s" % clip.path, flush=True)
+            return
+        print("Station clip: %s" % clip.path.name, flush=True)
+        try:
+            code = self.backend.play(
+                clip, should_stop=changed,
+                should_pause=lambda: self.state_store.load().menu_open,
+            )
+            if code:
+                print("Skipping %s (status %s)" % (clip.path.name, code), flush=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print("Skipping %s (%s)" % (clip.path.name, error), flush=True)
+
     def play_next(self):
         state = self.state_store.load()
-        if self.in_future and not state.future_mode:
+        returning = self.in_future and not state.future_mode
+        if returning:
             self.in_future = False
             self.future.transition(
                 "exit", self, lambda: bool(self.state_store.load().future_mode)
@@ -268,8 +289,6 @@ class PlaybackController:
         if channel is None:
             channel = self.channels[DEFAULT_CHANNEL_ID]
 
-        episode = self.scheduler.choose_next(channel)
-        playing = self.state_store.set_recent_ids(self.scheduler.recent_ids)
         selected_channel_id = channel.channel_id
 
         def channel_changed():
@@ -279,6 +298,19 @@ class PlaybackController:
         def menu_open():
             return self.state_store.load().menu_open
 
+        # Boot directly into a program. After a retune, wait until the ident
+        # finishes before consuming any episode history or commercial slots.
+        retuned = returning or self._last_channel_id not in (None, selected_channel_id)
+        self._last_channel_id = selected_channel_id
+        if retuned and self.ident_directory is not None:
+            path = self.ident_directory / (selected_channel_id + ".mp4")
+            ident = Episode("ident-" + selected_channel_id, 0, 0, channel.name, path)
+            self.play_transition(ident, channel_changed)
+            if channel_changed():
+                return ident, 0
+
+        episode = self.scheduler.choose_next(channel)
+        playing = self.state_store.set_recent_ids(self.scheduler.recent_ids)
         year = broadcast_year_for_episode(
             episode, self.episode_metadata, self.broadcast_years
         )

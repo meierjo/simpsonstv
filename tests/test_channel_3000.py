@@ -26,6 +26,9 @@ class ChannelTests(unittest.TestCase):
         (self.root / "config/channel_3000.json").write_bytes(config.read_bytes())
         for name in ("S01E01", "S01E02"):
             (self.root / ".futurama" / (name + ".mp4")).write_bytes(b"test")
+        idents = self.root / "assets/idents"
+        idents.mkdir()
+        (idents / "springfield-tv.mp4").touch()
         self.future = Channel3000(self.root)
         self.store = StateStore(self.root / "state.json")
         self.backend = Mock()
@@ -37,6 +40,7 @@ class ChannelTests(unittest.TestCase):
             {key: Channel(key, key, ()) for key in (DEFAULT_CHANNEL_ID, "holiday-special")},
             EpisodeScheduler([self.normal], {}), self.store, self.backend,
             commercial_scheduler=self.ads, future=self.future,
+            ident_directory=idents,
             now_playing_store=NowPlayingStore(self.root / "now.json"),
         )
 
@@ -73,7 +77,7 @@ class ChannelTests(unittest.TestCase):
         self.ads.choose_preroll.assert_not_called()
         self.store.set_channel(DEFAULT_CHANNEL_ID)
         self.assertEqual(self.player.play_next()[0], self.normal)
-        self.assertEqual(self.played()[-2:], ["3000-exit", "S01E01"])
+        self.assertEqual(self.played()[-3:], ["3000-exit", "ident-springfield-tv", "S01E01"])
 
     @patch("tv.channel_3000.random.random", return_value=0.009)
     def test_one_shot_and_persistent_cooldown(self, roll):
@@ -83,7 +87,7 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(self.store.load().future_mode, "")
         self.assertEqual(self.player.play_next()[0], self.normal)
         self.assertEqual(self.played(), ["S01E01", "3000-entry", ep.episode_id,
-                                         "3000-exit", "S01E01"])
+                                         "3000-exit", "ident-springfield-tv", "S01E01"])
         fresh = StateStore(self.store.path)
         self.assertEqual(fresh.load().cooldown, 24)
         for _ in range(24):
@@ -134,7 +138,7 @@ class ChannelTests(unittest.TestCase):
         self.assertFalse(self.store.load().future_mode)
 
     def test_bad_file_exits_and_missing_transitions_do_not_block(self):
-        for asset in (self.root / "assets").iterdir():
+        for asset in (self.root / "assets").rglob("*.mp4"):
             asset.unlink()
         self.store.start_manual()
         self.backend.play.return_value = 1
