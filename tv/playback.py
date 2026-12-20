@@ -235,7 +235,10 @@ class PlaybackController:
         break_cues=None,
         suppress_initial_preroll=True,
         now_playing_store=None,
+        future=None,
     ):
+        self.future = future
+        self.in_future = False
         self.channels = channels
         self.scheduler = scheduler
         self.state_store = state_store
@@ -249,16 +252,29 @@ class PlaybackController:
 
     def play_next(self):
         state = self.state_store.load()
+        if self.in_future and not state.future_mode:
+            self.in_future = False
+            self.future.transition(
+                "exit", self, lambda: bool(self.state_store.load().future_mode)
+            )
+            state = self.state_store.load()
+        if state.future_mode:
+            if self.future and self.future.episodes:
+                entering = not self.in_future
+                self.in_future = True
+                return self.future.play(self, state, entering)
+            state = self.state_store.finish_future(state.future_mode)
         channel = self.channels.get(state.channel_id)
         if channel is None:
             channel = self.channels[DEFAULT_CHANNEL_ID]
 
         episode = self.scheduler.choose_next(channel)
-        self.state_store.set_recent_ids(self.scheduler.recent_ids)
+        playing = self.state_store.set_recent_ids(self.scheduler.recent_ids)
         selected_channel_id = channel.channel_id
 
         def channel_changed():
-            return self.state_store.load().channel_id != selected_channel_id
+            current = self.state_store.load()
+            return current.channel_id != selected_channel_id or bool(current.future_mode)
 
         def menu_open():
             return self.state_store.load().menu_open
@@ -321,10 +337,12 @@ class PlaybackController:
             flush=True,
         )
         self._initial_broadcast_pending = False
-        return episode, self.backend.play(
+        result = self.backend.play(
             episode,
             should_stop=channel_changed,
             should_pause=menu_open,
             start_at=cue if cue is not None and preroll else None,
         )
-
+        if self.future and not result and playing.channel_id == selected_channel_id and not channel_changed():
+            self.future.completed(self.state_store, playing)
+        return episode, result

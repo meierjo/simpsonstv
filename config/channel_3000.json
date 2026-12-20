@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "random_probability": 0.01,
+  "cooldown": 25,
+  "unlock_swipes": 3,
+  "unlock_seconds": 5,
+  "recent_limit": 12
+}

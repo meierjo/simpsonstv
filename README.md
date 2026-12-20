@@ -125,9 +125,22 @@ second UI framework. Install `python3-evdev`, then install and enable
 to the `input` and `video` groups. If the menu cannot initialize, the gesture
 safely falls back to the original direct channel toggle.
 
+### Springfield Cable artwork
+
+A yellow border and red ON AIR badge identify the current station. The other
+page stays neutral. Both pages stay neutral on Channel 3000. The four-second
+Now Playing banner uses the bottom 160 pixels and live OMXPlayer subtitles.
+The sample skyline and episode title in the design file never cover the show.
+
+The Pi uses the committed clips directly. To rebuild them on a workstation,
+install FFmpeg with libx264 and Pillow 10.1 or newer, then run
+`python3 tools/build_menu_assets.py`. The five source designs live in
+`assets/artwork/`. Keep their original 1448 × 1086 layout. The builder uses
+their badge positions and shares display coordinates with `tv/menu.py`.
+
 ### Safe shutdown
 
-Tap the third Touch Tuner card to open a separate confirmation screen, then
+Tap **Good Night, Springfield** on either tuner page to open a separate confirmation screen, then
 hold its large confirmation target for one second. This two-step gesture plays
 a readable farewell and creates a local shutdown request. Swipe right or tap
 outside the confirmation target to cancel. A root-owned systemd path unit
@@ -152,6 +165,9 @@ three-line `simpsonstv-wifi.txt` file on the SD card's boot partition. The
 boot-time importer keeps a recovery backup, stores only a derived WPA PSK, and
 removes the plaintext request after success. Installation, recovery, and
 security details are in [`docs/GIFT_AND_SECURITY.md`](docs/GIFT_AND_SECURITY.md).
+
+See [Channel 3000](docs/CHANNEL_3000.md) for the hidden tuner sequence,
+random broadcasts, display orientation and Pi test steps.
 
 ## Curated channels
 

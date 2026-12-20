@@ -8,6 +8,29 @@ from tv.menu import OmxChannelMenu, OmxInfoOverlay
 
 
 class MenuTests(unittest.TestCase):
+    def test_off_page_and_hidden_channels_use_neutral_art(self):
+        for page, other in ((0, "sideshow-bob"), (1, "treehouse-after-dark")):
+            for name in (other, "channel-3000"):
+                self.assertEqual(OmxChannelMenu.menu_filename(name, page),
+                                 "channel_menu_page%d_neutral.mp4" % page)
+
+    @mock.patch("tv.menu.subprocess.Popen")
+    def test_station_bug_and_live_episode_title(self, popen):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            assets = Path(__file__).resolve().parents[1] / "assets"
+            for channel, background in (("springfield-tv", "springfield"),
+                                        ("channel-3000", "background")):
+                overlay = OmxInfoOverlay(assets, root)
+                overlay.show_details({"title": "Pilot", "channel_id": channel,
+                                      "channel_name": channel, "episode": 1, "season": 1})
+                self.assertEqual(Path(popen.call_args[0][0][-1]).name,
+                                 "now_playing_%s.mp4" % background)
+                subtitle = (root / "now_playing.srt").read_text()
+                self.assertIn("Pilot", subtitle)
+                self.assertIn(channel, subtitle)
+                self.assertNotIn("YEAR UNKNOWN", subtitle)
+
     @mock.patch("tv.menu.subprocess.Popen")
     def test_menu_uses_omxplayer_with_the_active_channel_asset(self, popen):
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -100,7 +123,7 @@ class MenuTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             assets = Path(temporary_directory)
             (assets / "channel_menu_page0_springfield_tv.mp4").touch()
-            (assets / "channel_menu_page1_springfield_tv.mp4").touch()
+            (assets / "channel_menu_page1_neutral.mp4").touch()
             processes = [mock.Mock(pid=100 + index) for index in range(3)]
             for process in processes:
                 process.poll.return_value = None
@@ -144,7 +167,7 @@ class MenuTests(unittest.TestCase):
             command = popen.call_args.args[0]
             self.assertIn("--layer", command)
             self.assertEqual(command[command.index("--layer") + 1], "10")
-            self.assertEqual(command[command.index("--win") + 1], "0,300,640,480")
+            self.assertEqual(command[command.index("--win") + 1], "0,320,640,480")
             self.assertEqual(command[command.index("--font-size") + 1], "140")
             self.assertNotIn("--alpha", command)
             self.assertIn("--no-ghost-box", command)
