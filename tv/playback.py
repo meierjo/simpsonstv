@@ -18,6 +18,9 @@ class OmxPlayerBackend:
 
     DBUS_NAME = "org.mpris.MediaPlayer2.omxplayer.tvplayer"
 
+    def __init__(self, on_first_launch=None):
+        self.on_first_launch = on_first_launch
+
     def build_command(self, path, start_at=None):
         command = [
             "omxplayer",
@@ -53,6 +56,9 @@ class OmxPlayerBackend:
             % (started_at, episode.path.name),
             flush=True,
         )
+        if self.on_first_launch is not None:
+            notify, self.on_first_launch = self.on_first_launch, None
+            notify()
         paused = False
         paused_at = None
         media_position_seen = False

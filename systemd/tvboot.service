@@ -1,0 +1,27 @@
+[Unit]
+Description=KBBL-TV startup sign-on during Simpsons TV boot
+DefaultDependencies=no
+After=local-fs.target
+RequiresMountsFor=/home/pi/simpsonstv
+Conflicts=shutdown.target
+Before=shutdown.target
+ConditionPathExists=/home/pi/simpsonstv/assets/kbbl-boot.mp4
+ConditionPathExists=!/dev/shm/simpsonstv-on-air
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+SupplementaryGroups=video audio
+WorkingDirectory=/home/pi/simpsonstv
+ExecStart=/usr/bin/python3 -B -S -m tv.boot
+PrivateTmp=yes
+Nice=5
+IOSchedulingClass=idle
+KillMode=control-group
+TimeoutStopSec=1s
+RuntimeMaxSec=45s
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

@@ -99,6 +99,12 @@ The updated player requires Python 3. Copy `systemd/tvplayer.service` to
 `/etc/systemd/system/tvplayer.service` on the original build, then reload
 systemd before restarting it.
 
+### Optional KBBL-TV startup
+
+The [boot sign-on and prototype test](docs/BOOT_SIGN_ON.md) covers installation,
+timing and rollback. It plays during startup and yields to the first program.
+Pulling the code alone leaves the sign-on disabled on a new installation.
+
 ### Touch controls
 
 Quickly tap the playing picture to show a four-second program card with the
