@@ -99,11 +99,6 @@ The updated player requires Python 3. Copy `systemd/tvplayer.service` to
 `/etc/systemd/system/tvplayer.service` on the original build, then reload
 systemd before restarting it.
 
-### KBBL-TV startup
-
-[Install the KBBL test card](docs/BOOT_SIGN_ON.md) using the Raspberry Pi
-Plymouth theme. Run the installer once on each Pi after pulling this update.
-
 ### Touch controls
 
 Quickly tap the playing picture to show a four-second program card with the
